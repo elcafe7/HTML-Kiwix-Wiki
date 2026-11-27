@@ -10,7 +10,7 @@ A single HTML file for reading a local Kiwix ZIM archive in your browser. The re
 
 ## Get started
 
-1. Download `index.html` and a compatible Wikipedia `.zim` archive (for example, a no-picture Wikipedia archive from [Kiwix](https://library.kiwix.org/)). Downloading the archive requires internet access; reading it does not.
+1. Download `index.html` and a compatible Wikipedia `.zim` archive (for example, a no-picture Wikipedia dump from [Wikimedia](https://dumps.wikimedia.org/kiwix/zim/wikipedia/). Downloading the archive requires internet access; reading it does not.
 2. Open `index.html` in a modern desktop browser.
 3. Select **Choose .zim file** and pick your archive, or drag the archive onto the page.
 4. Search, open the main page, or choose a random article. To change archives, select **Open a different archive**.
