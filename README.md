@@ -2,7 +2,7 @@
 
 **Take Wikipedia offline with one HTML file and a ZIM archive.** No server, installation, account, or network connection is required to read.
 
-[Download the reader](https://github.com/elcafe7/HTML-Kiwix-Wiki/raw/refs/heads/main/index.html) · [Get a Wikipedia ZIM](https://library.kiwix.org/) · [Browser compatibility](#remembering-an-archive)
+[Download the reader](https://github.com/elcafe7/HTML-Kiwix-Wiki/raw/refs/heads/main/index.html) · [Get a Wikipedia ZIM](https://dumps.wikimedia.org/kiwix/zim/wikipedia/) · [Browser compatibility](#remembering-an-archive)
 
 ![A Wikipedia article and its infobox in the offline reader](docs/images/article.png)
 
