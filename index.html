@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico. -->
+    <link rel="icon" href="data:," />
+    <title>Wikipedia Offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --bg-subtle: #f8f9fa;
+        --bg-hover: #eaecf0;
+        --text: #202122;
+        --text-subtle: #54595d;
+        --text-faint: #72777d;
+        --link: #3366cc;
+        --link-visited: #6b4ba8;
+        --link-new: #ba0000;
+        --border: #a2a9b1;
+        --border-light: #c8ccd1;
+        --border-faint: #eaecf0;
+        --accent: #3366cc;
+        --btn-bg: #f8f9fa;
+        --btn-border: #dadce0;
+        --btn-text: #3c4043;
+        --shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+        --shadow-sm: 0 1px 6px rgba(32, 33, 36, 0.14);
+        --error-bg: #fee7e6;
+        --error-text: #b32424;
+        --serif: "Linux Libertine", "Hoefler Text", Georgia, "Times New Roman", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101418;
+          --bg-subtle: #1b1f24;
+          --bg-hover: #27292d;
+          --text: #eaecf0;
+          --text-subtle: #a2a9b1;
+          --text-faint: #72777d;
+          --link: #88a3e8;
+          --link-visited: #b19adb;
+          --link-new: #fd7865;
+          --border: #54595d;
+          --border-light: #454a4f;
+          --border-faint: #27292d;
+          --btn-bg: #1f2328;
+          --btn-border: #454a4f;
+          --btn-text: #eaecf0;
+          --shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+          --shadow-sm: 0 1px 6px rgba(0, 0, 0, 0.45);
+          --error-bg: #3d1a1a;
+          --error-text: #fd7865;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input { font-family: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      a { color: var(--link); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      [hidden] { display: none !important; }
+
+      /* ---------- Wordmark ---------- */
+      .wordmark { font-family: var(--serif); font-weight: 400; color: var(--text); line-height: 1.05; white-space: nowrap; }
+      .wordmark .wm-big { font-size: 1.22em; }
+      .offline-tag {
+        font-family: var(--sans); text-transform: uppercase; letter-spacing: 0.62em;
+        color: var(--text-subtle); font-weight: 500; text-indent: 0.62em;
+      }
+
+      /* ---------- Landing ---------- */
+      #view-home { min-height: 100dvh; display: flex; flex-direction: column; }
+      .home-top { display: flex; justify-content: flex-end; padding: 14px 20px 0; min-height: 36px; }
+      .home-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6vh 16px 24px; width: 100%; }
+      .home-wordmark { text-align: center; margin-bottom: 26px; }
+      .home-wordmark .wordmark { font-size: clamp(46px, 11vw, 74px); letter-spacing: 0.015em; }
+      .home-wordmark .offline-tag { font-size: clamp(12px, 3vw, 15px); margin-top: 8px; }
+      .home-tagline { font-family: var(--serif); font-style: italic; color: var(--text-subtle); font-size: 16px; margin-top: 14px; text-align: center; }
+
+      /* ---------- Search box + suggestions ---------- */
+      .search-wrap { position: relative; width: 100%; max-width: 584px; margin: 0 auto; }
+      .search-box {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--bg); border: 1px solid var(--border-light);
+        border-radius: 999px; padding: 0 8px 0 16px; height: 50px;
+      }
+      .search-box:hover, .search-box:focus-within { box-shadow: var(--shadow-sm); border-color: transparent; }
+      .search-box svg { flex: none; color: var(--text-faint); }
+      .search-box input {
+        flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+        color: var(--text); font-size: 17px; height: 100%;
+      }
+      .search-box input::placeholder { color: var(--text-faint); }
+      .search-box input:disabled { cursor: not-allowed; }
+      .search-clear {
+        flex: none; border: 0; background: transparent; color: var(--text-faint);
+        width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .search-clear:hover { background: var(--bg-hover); color: var(--text); }
+      .suggest {
+        position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
+        background: var(--bg); border: 1px solid var(--border-faint); border-radius: 16px;
+        box-shadow: var(--shadow); overflow: hidden; padding: 6px 0;
+      }
+      .suggest-item {
+        display: flex; align-items: baseline; gap: 10px; width: 100%;
+        padding: 9px 18px; border: 0; background: transparent; color: var(--text);
+        font-size: 16px; text-align: left; cursor: pointer; min-height: 40px;
+      }
+      .suggest-item .sg-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .suggest-item .sg-path { color: var(--text-faint); font-size: 12.5px; flex: none; }
+      .suggest-item.active, .suggest-item:hover { background: var(--bg-hover); }
+      .suggest-item.search-row { color: var(--text-subtle); font-size: 15px; border-top: 1px solid var(--border-faint); margin-top: 4px; padding-top: 11px; }
+      .suggest-empty { padding: 12px 18px; color: var(--text-subtle); font-size: 15px; }
+
+      .home-buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
+      .gbtn {
+        background: var(--btn-bg); border: 1px solid var(--btn-border); color: var(--btn-text);
+        border-radius: 6px; padding: 0 18px; height: 38px; font-size: 14px; cursor: pointer;
+      }
+      .gbtn:hover { box-shadow: var(--shadow-sm); border-color: var(--border); }
+      .gbtn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+      /* ---------- Open-archive panel / archive card ---------- */
+      .open-panel {
+        margin-top: 42px; width: 100%; max-width: 584px;
+        border: 1.5px dashed var(--border); border-radius: 14px;
+        padding: 26px 24px; text-align: center; background: var(--bg-subtle);
+      }
+      .open-panel h2 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 8px; }
+      .open-panel p { color: var(--text-subtle); margin: 6px 0 16px; font-size: 14.5px; }
+      .open-panel .pick-btn {
+        background: var(--accent); color: #fff; border: 1px solid var(--accent);
+        border-radius: 6px; padding: 0 20px; height: 40px; font-size: 15px; cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) { .open-panel .pick-btn { color: #101418; font-weight: 600; } }
+      .open-panel .pick-btn:hover { filter: brightness(1.08); }
+      .open-error { margin-top: 14px; background: var(--error-bg); color: var(--error-text); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+      .open-status { margin-top: 14px; color: var(--text-subtle); font-size: 14px; }
+
+      .archive-card { margin-top: 42px; width: 100%; max-width: 584px; text-align: center; }
+      .archive-card .arc-title { font-family: var(--serif); font-size: 24px; margin: 0; }
+      .archive-card .arc-desc { color: var(--text-subtle); margin: 6px 0 0; font-size: 15px; }
+      .archive-card .arc-meta { color: var(--text-faint); margin: 10px 0 0; font-size: 13px; }
+      .archive-card .arc-actions { margin-top: 14px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .link-btn { background: none; border: 0; color: var(--link); cursor: pointer; font-size: 14px; padding: 6px 8px; min-height: 36px; }
+      .link-btn:hover { text-decoration: underline; }
+
+      /* ---------- App header ---------- */
+      #appbar {
+        position: sticky; top: 0; z-index: 50; background: var(--bg);
+        border-bottom: 1px solid var(--border-faint);
+        display: flex; align-items: center; gap: 18px; padding: 8px 20px;
+      }
+      #appbar .brand { display: flex; flex-direction: column; line-height: 1; cursor: pointer; flex: none; padding: 4px 2px; }
+      #appbar .brand .wordmark { font-size: 23px; }
+      #appbar .brand .offline-tag { font-size: 8.5px; letter-spacing: 0.5em; text-indent: 0.5em; margin-top: 3px; text-align: center; }
+      #appbar .search-wrap { max-width: 560px; margin: 0; flex: 1; }
+      #appbar .search-box { height: 42px; }
+      #appbar .search-box input { font-size: 15.5px; }
+      #appbar .arc-name { margin-left: auto; flex: none; color: var(--text-faint); font-size: 13px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #appbar .open-btn {
+        flex: none; background: var(--btn-bg); border: 1px solid var(--btn-border); color: var(--btn-text);
+        border-radius: 6px; height: 36px; padding: 0 14px; font-size: 13.5px; cursor: pointer;
+      }
+      @media (max-width: 640px) { #appbar .arc-name { display: none; } #appbar .open-btn { display: none; } #appbar { gap: 10px; padding: 8px 12px; } #appbar .search-wrap { min-width: 0; } }
+
+      /* ---------- Article ---------- */
+      .page-col { max-width: 1020px; margin: 0 auto; padding: 20px 24px 64px; }
+      @media (max-width: 640px) { .page-col { padding: 14px 14px 48px; } }
+      .article-head h1 {
+        font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.25;
+        margin: 4px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+        overflow-wrap: break-word;
+      }
+      .article-source { color: var(--text-faint); font-size: 12.5px; margin: 6px 0 18px; }
+      .article-body { font-size: 15.5px; line-height: 1.65; overflow-wrap: break-word; }
+      .article-body [id] { scroll-margin-top: 76px; }
+      .article-body h2 {
+        font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.3;
+        margin: 26px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--border-light); overflow: hidden;
+      }
+      .article-body h3 { font-size: 19px; margin: 22px 0 8px; }
+      .article-body h4, .article-body h5, .article-body h6 { margin: 18px 0 6px; }
+      .article-body p { margin: 8px 0 12px; }
+      .article-body a { color: var(--link); }
+      .article-body a:visited { color: var(--link-visited); }
+      .article-body a.new, .article-body a.new:visited { color: var(--link-new); }
+      .article-body a.external { background: none; }
+      .article-body img { max-width: 100%; height: auto; }
+      .article-body ul, .article-body ol { margin: 8px 0 12px; padding-left: 26px; }
+      .article-body li { margin: 3px 0; }
+      .article-body blockquote { margin: 12px 20px; padding: 4px 16px; border-left: 3px solid var(--border-light); color: var(--text-subtle); }
+      .article-body sup.reference { font-size: 11px; line-height: 1; }
+      .article-body .reflist, .article-body .references { font-size: 13px; color: var(--text-subtle); }
+      .article-body .hatnote, .article-body .dablink { font-style: italic; padding-left: 18px; margin: 6px 0 12px; color: var(--text-subtle); font-size: 14.5px; }
+      .article-body .mw-editsection, .article-body .noprint, .article-body .printonly { display: none !important; }
+      .article-body .ambox, .article-body .tmbox {
+        border: 1px solid var(--border); border-left: 8px solid var(--border);
+        background: var(--bg-subtle); padding: 10px 14px; margin: 12px 0; font-size: 14px;
+      }
+      .article-body .infobox, .article-body table.sidebar {
+        float: right; clear: right; width: 300px; max-width: 40%;
+        margin: 4px 0 14px 18px; border: 1px solid var(--border); background: var(--bg-subtle);
+        font-size: 13px; line-height: 1.45; border-collapse: collapse;
+      }
+      .article-body .infobox th, .article-body .infobox td,
+      .article-body table.sidebar th, .article-body table.sidebar td { padding: 5px 8px; vertical-align: top; text-align: left; }
+      .article-body .infobox .infobox-above, .article-body .infobox caption { font-size: 15px; font-weight: 700; text-align: center; padding: 7px 8px; }
+      .article-body .infobox img { display: block; margin: 0 auto; }
+      .article-body .thumb, .article-body figure {
+        float: right; clear: right; margin: 6px 0 14px 18px; max-width: 320px;
+        border: 1px solid var(--border-light); background: var(--bg-subtle); padding: 4px; font-size: 13px; line-height: 1.4;
+      }
+      .article-body .thumb .thumbcaption, .article-body figcaption { padding: 5px 4px 2px; color: var(--text-subtle); }
+      .article-body .thumb.tleft, .article-body figure.floatleft { float: left; margin: 6px 18px 14px 0; }
+      .article-body .tright { float: right; }
+      .article-body .tleft { float: left; }
+      .article-body .table-wrap { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+      .article-body table.wikitable {
+        border-collapse: collapse; border: 1px solid var(--border); background: var(--bg); font-size: 14px; margin: 0;
+      }
+      .article-body table.wikitable th, .article-body table.wikitable td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
+      .article-body table.wikitable th { background: var(--bg-hover); font-weight: 600; }
+      .article-body table { border-collapse: collapse; }
+      .article-body .navbox { border: 1px solid var(--border); background: var(--bg-subtle); font-size: 12.5px; width: 100%; margin: 16px 0 0; }
+      .article-body .navbox th, .article-body .navbox td { padding: 4px 8px; }
+      .article-body #toc, .article-body .toc {
+        display: table; border: 1px solid var(--border); background: var(--bg-subtle);
+        padding: 10px 16px 10px 8px; font-size: 14px; margin: 12px 0;
+      }
+      .article-body #toc ul, .article-body .toc ul { list-style: none; padding-left: 18px; margin: 4px 0; }
+      .article-body .tocnumber { color: var(--text-subtle); }
+      .article-body .gallery { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+      .article-body .gallerybox { border: 1px solid var(--border-light); background: var(--bg-subtle); padding: 4px; font-size: 12.5px; text-align: center; }
+      .article-body .center { text-align: center; }
+      .article-body .floatright { float: right; margin: 4px 0 12px 16px; }
+      .article-body .floatleft { float: left; margin: 4px 16px 12px 0; }
+      @media (max-width: 720px) {
+        .article-body .infobox, .article-body table.sidebar, .article-body .thumb, .article-body figure { float: none; max-width: 100%; width: auto; margin: 10px 0; }
+      }
+      .article-loading { padding: 60px 0; text-align: center; color: var(--text-subtle); }
+      .spinner {
+        width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%;
+        border: 3px solid var(--border-light); border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      .notfound-box { border: 1px solid var(--border-light); background: var(--bg-subtle); border-radius: 10px; padding: 22px 24px; margin-top: 18px; }
+      .notfound-box h2 { font-family: var(--serif); font-weight: 400; margin: 0 0 8px; font-size: 22px; }
+      .notfound-box .nf-title { color: var(--link-new); }
+      .plain-text { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.55; }
+
+      /* ---------- Search results ---------- */
+      .results-head { color: var(--text-subtle); font-size: 14px; margin: 2px 0 20px; }
+      .results-head b { color: var(--text); font-weight: 600; }
+      .result { margin: 0 0 26px; max-width: 680px; }
+      .result h3 { margin: 0 0 3px; font-size: 19px; font-weight: 400; }
+      .result h3 a { color: var(--link); }
+      .result h3 a:visited { color: var(--link-visited); }
+      .result .r-path { color: var(--text-faint); font-size: 12.5px; margin-bottom: 3px; }
+      .result .r-snippet { color: var(--text); font-size: 14.5px; line-height: 1.55; margin: 0; }
+      .result .r-snippet.pending { color: var(--text-faint); }
+      .no-results { max-width: 680px; }
+      .no-results h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 6px 0 10px; }
+      .no-results p, .no-results li { color: var(--text-subtle); font-size: 15px; }
+
+      /* ---------- Drop overlay ---------- */
+      #drop-overlay {
+        position: fixed; inset: 0; z-index: 200; background: rgba(51, 102, 204, 0.12);
+        border: 3px dashed var(--accent); display: flex; align-items: center; justify-content: center;
+        font-family: var(--serif); font-size: 30px; color: var(--accent); pointer-events: none;
+        backdrop-filter: blur(1px);
+      }
+      @media (prefers-color-scheme: dark) { #drop-overlay { background: rgba(136, 163, 232, 0.14); } }
+    </style>
+  </head>
+  <body>
+    <!-- ================= Landing ================= -->
+    <section id="view-home">
+      <div class="home-top">
+        <button class="link-btn" id="home-open-btn" type="button">Open an archive</button>
+      </div>
+      <div class="home-main">
+        <div class="home-wordmark">
+          <div class="wordmark"><span class="wm-big">W</span>ikipedia</div>
+          <div class="offline-tag">Offline</div>
+          <div class="home-tagline" id="home-tagline">The Free Encyclopedia</div>
+        </div>
+
+        <div class="search-wrap">
+          <form class="search-box" id="home-search-form" role="search" autocomplete="off">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8.5 2a6.5 6.5 0 1 0 3.6 11.8l4 4a1 1 0 0 0 1.4-1.4l-4-4A6.5 6.5 0 0 0 8.5 2zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg>
+            <input id="home-search" type="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia" disabled />
+            <button class="search-clear" id="home-search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+          </form>
+          <div class="suggest" id="home-suggest" role="listbox" hidden></div>
+        </div>
+
+        <div class="home-buttons">
+          <button class="gbtn" id="btn-search" type="button" disabled>Search</button>
+          <button class="gbtn" id="btn-main" type="button" disabled>Main Page</button>
+          <button class="gbtn" id="btn-random" type="button" disabled>Random article</button>
+        </div>
+
+        <div class="open-panel" id="open-panel">
+          <h2>Open a Wikipedia archive</h2>
+          <p>Drop a Kiwix <b>.zim</b> file anywhere on this page, or pick one from disk.
+             Built for the no-picture full export (<b>wikipedia_en_all_nopic</b>) and the
+             smaller topic archives. The file is read in place, a few kilobytes at a
+             time &mdash; nothing is uploaded and no connection is needed.</p>
+          <button class="pick-btn" id="pick-btn" type="button">Choose .zim file&hellip;</button>
+          <button class="gbtn" id="folder-btn" type="button" hidden>Find archives in a folder&hellip;</button>
+          <button class="gbtn" id="remembered-btn" type="button" hidden></button>
+          <p id="folder-hint" hidden>Choose this reader’s folder once to find its archives. Your browser may ask for permission again later.</p>
+          <div class="open-status" id="open-status" hidden></div>
+          <div class="open-error" id="open-error" hidden></div>
+        </div>
+
+        <div class="archive-card" id="archive-card" hidden>
+          <p class="arc-title" id="arc-title"></p>
+          <p class="arc-desc" id="arc-desc"></p>
+          <p class="arc-meta" id="arc-meta"></p>
+          <p class="arc-meta" id="remember-status" hidden></p>
+          <div class="arc-actions">
+            <button class="link-btn" id="arc-change" type="button">Open a different archive</button>
+            <button class="link-btn" id="arc-close" type="button">Close archive</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= App header ================= -->
+    <header id="appbar" hidden>
+      <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Wikipedia Offline home">
+        <span class="wordmark"><span class="wm-big">W</span>ikipedia</span>
+        <span class="offline-tag">Offline</span>
+      </div>
+      <div class="search-wrap">
+        <form class="search-box" id="bar-search-form" role="search" autocomplete="off">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8.5 2a6.5 6.5 0 1 0 3.6 11.8l4 4a1 1 0 0 0 1.4-1.4l-4-4A6.5 6.5 0 0 0 8.5 2zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg>
+          <input id="bar-search" type="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia" />
+          <button class="search-clear" id="bar-search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+        </form>
+        <div class="suggest" id="bar-suggest" role="listbox" hidden></div>
+      </div>
+      <span class="arc-name" id="bar-arc-name"></span>
+      <button class="open-btn" id="bar-open-btn" type="button">Open archive</button>
+    </header>
+
+    <!-- ================= Article ================= -->
+    <main id="view-article" hidden>
+      <div class="page-col">
+        <div class="article-head"><h1 id="article-title"></h1></div>
+        <div class="article-source" id="article-source"></div>
+        <div class="article-loading" id="article-loading"><div class="spinner"></div><div>Loading article&hellip;</div></div>
+        <article class="article-body" id="article-body"></article>
+        <div id="article-extra"></div>
+      </div>
+    </main>
+
+    <!-- ================= Search results ================= -->
+    <main id="view-search" hidden>
+      <div class="page-col">
+        <p class="results-head" id="results-head"></p>
+        <div id="results-list"></div>
+      </div>
+    </main>
+
+    <div id="drop-overlay" hidden>Drop the .zim file to open it</div>
+    <input type="file" id="file-input" accept=".zim,.zimaa,application/octet-stream" hidden />
+
+    <script>/* fzstd 0.1.1 — pure-JS Zstandard decompression, inlined for offline use.
+
+MIT License — fzstd 0.1.1, https://github.com/101arrowz/fzstd
+Copyright (c) 2020 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(['fzstd',f]):(typeof self!='undefined'?self:this).fzstd=f()}(function(){var _e={};"use strict";var r=ArrayBuffer,t=Uint8Array,e=Uint16Array,n=Int16Array,a=Uint32Array,s=Int32Array,i=function(r,e,n){if(t.prototype.slice)return t.prototype.slice.call(r,e,n);(null==e||e<0)&&(e=0),(null==n||n>r.length)&&(n=r.length);var a=new t(n-e);return a.set(r.subarray(e,n)),a},o=function(r,e,n,a){if(t.prototype.fill)return t.prototype.fill.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;++n)r[n]=e;return r},u=function(r,e,n,a){if(t.prototype.copyWithin)return t.prototype.copyWithin.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;)r[e++]=r[n++]};_e.ZstdErrorCode={InvalidData:0,WindowSizeTooLarge:1,InvalidBlockType:2,FSEAccuracyTooHigh:3,DistanceTooFarBack:4,UnexpectedEOF:5};var h=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],f=function(r,t,e){var n=Error(t||h[r]);if(n.code=r,Error.captureStackTrace&&Error.captureStackTrace(n,f),!e)throw n;return n},l=function(r,t,e){for(var n=0,a=0;n<e;++n)a|=r[t++]<<(n<<3);return a},v=function(r,t){return(r[t]|r[t+1]<<8|r[t+2]<<16|r[t+3]<<24)>>>0},c=function(r,e){var n=r[0]|r[1]<<8|r[2]<<16;if(3126568==n&&253==r[3]){var a=r[4],i=a>>5&1,o=a>>2&1,u=3&a,h=a>>6;8&a&&f(0);var c=6-i,b=3==u?4:u,y=l(r,c,b),p=h?1<<h:i,w=l(r,c+=b,p)+(1==h&&256),g=w;if(!i){var d=1<<10+(r[5]>>3);g=d+(d>>3)*(7&r[5])}g>2145386496&&f(1);var m=new t((1==e?w||g:e?0:g)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+p,y:0,l:0,d:y,w:e&&1!=e?e:m.subarray(12),e:g,o:new s(m.buffer,0,3),u:w,c:o,m:Math.min(131072,g)}}if(25481893==(n>>4|r[3]<<20))return v(r,4)+8;f(0)},b=function(r){for(var t=0;1<<t<=r;++t);return t-1},y=function(a,s,i){var o=4+(s<<3),u=5+(15&a[s]);u>i&&f(3);for(var h=1<<u,l=h,v=-1,c=-1,y=-1,p=h,w=new r(512+(h<<2)),g=new n(w,0,256),d=new e(w,0,256),m=new e(w,512,h),z=512+(h<<1),E=new t(w,z,h),k=new t(w,z+h);v<255&&l>0;){var A=b(l+1),T=o>>3,x=(1<<A+1)-1,F=(a[T]|a[T+1]<<8|a[T+2]<<16)>>(7&o)&x,S=(1<<A)-1,B=x-l-1,I=F&S;if(I<B?(o+=A,F=I):(o+=A+1,F>S&&(F-=B)),g[++v]=--F,-1==F?(l+=F,E[--p]=v):l-=F,!F)do{var U=o>>3;c=(a[U]|a[U+1]<<8)>>(7&o)&3,o+=2,v+=c}while(3==c)}(v>255||l)&&f(0);for(var D=0,M=(h>>1)+(h>>3)+3,W=h-1,O=0;O<=v;++O){var j=g[O];if(j<1)d[O]=-j;else for(y=0;y<j;++y){E[D]=O;do{D=D+M&W}while(D>=p)}}for(D&&f(0),y=0;y<h;++y){var C=d[E[y]]++,H=k[y]=u-b(C);m[y]=(C<<H)-h}return[o+7>>3,{b:u,s:E,n:k,t:m}]},p=function(r,n){var a=0,s=-1,i=new t(292),u=r[n],h=i.subarray(0,256),l=i.subarray(256,268),v=new e(i.buffer,268);if(u<128){var c=y(r,n+1,6),p=c[1],w=c[0]<<3,g=r[n+=u];g||f(0);for(var d=0,m=0,z=p.b,E=z,k=(++n<<3)-8+b(g);!((k-=z)<w);){var A=k>>3;if(h[++s]=p.s[d+=(r[A]|r[A+1]<<8)>>(7&k)&(1<<z)-1],(k-=E)<w)break;h[++s]=p.s[m+=(r[A=k>>3]|r[A+1]<<8)>>(7&k)&(1<<E)-1],z=p.n[d],d=p.t[d],E=p.n[m],m=p.t[m]}++s>255&&f(0)}else{for(s=u-127;a<s;a+=2){var T=r[++n];h[a]=T>>4,h[a+1]=15&T}++n}var x=0;for(a=0;a<s;++a)(I=h[a])>11&&f(0),x+=I&&1<<I-1;var F=b(x)+1,S=1<<F,B=S-x;for(B&B-1&&f(0),h[s++]=b(B)+1,a=0;a<s;++a){var I;++l[h[a]=(I=h[a])&&F+1-I]}var U=new t(S<<1),D=U.subarray(0,S),M=U.subarray(S);for(v[F]=0,a=F;a>0;--a){var W=v[a];o(M,a,W,v[a-1]=W+l[a]*(1<<F-a))}for(v[0]!=S&&f(0),a=0;a<s;++a){var O=h[a];if(O){var j=v[O];o(D,a,j,v[O]=j+(1<<F-O))}}return[n,{n:M,b:F,s:D}]},w=y(new t([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],g=y(new t([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],d=y(new t([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],m=function(r,t){for(var e=r.length,n=new s(e),a=0;a<e;++a)n[a]=t,t+=1<<r[a];return n},z=new t(new s([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),E=m(z,0),k=new t(new s([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),A=m(k,3),T=function(r,t,e){var n=r.length,a=t.length,s=r[n-1],i=(1<<e.b)-1,o=-e.b;s||f(0);for(var u=0,h=e.b,l=(n<<3)-8+b(s)-h,v=-1;l>o&&v<a;){var c=l>>3;t[++v]=e.s[u=(u<<h|(r[c]|r[c+1]<<8|r[c+2]<<16)>>(7&l))&i],l-=h=e.n[u]}l==o&&v+1==a||f(0)},x=function(r,t,e){var n=6,a=t.length+3>>2,s=a<<1,i=a+s;T(r.subarray(n,n+=r[0]|r[1]<<8),t.subarray(0,a),e),T(r.subarray(n,n+=r[2]|r[3]<<8),t.subarray(a,s),e),T(r.subarray(n,n+=r[4]|r[5]<<8),t.subarray(s,i),e),T(r.subarray(n),t.subarray(i),e)},F=function(r,n,a){var s,u=n.b,h=r[u],l=h>>1&3;n.l=1&h;var v=h>>3|r[u+1]<<5|r[u+2]<<13,c=(u+=3)+v;if(1==l){if(u>=r.length)return;return n.b=u+1,a?(o(a,r[u],n.y,n.y+=v),a):o(new t(v),r[u])}if(!(c>r.length)){if(0==l)return n.b=c,a?(a.set(r.subarray(u,c),n.y),n.y+=v,a):i(r,u,c);if(2==l){var m=r[u],F=3&m,S=m>>2&3,B=m>>4,I=0,U=0;F<2?1&S?B|=r[++u]<<4|(2&S&&r[++u]<<12):B=m>>3:(U=S,S<2?(B|=(63&r[++u])<<4,I=r[u]>>6|r[++u]<<2):2==S?(B|=r[++u]<<4|(3&r[++u])<<12,I=r[u]>>2|r[++u]<<6):(B|=r[++u]<<4|(63&r[++u])<<12,I=r[u]>>6|r[++u]<<2|r[++u]<<10)),++u;var D=a?a.subarray(n.y,n.y+n.m):new t(n.m),M=D.length-B;if(0==F)D.set(r.subarray(u,u+=B),M);else if(1==F)o(D,r[u++],M);else{var W=n.h;if(2==F){var O=p(r,u);I+=u-(u=O[0]),n.h=W=O[1]}else W||f(0);(U?x:T)(r.subarray(u,u+=I),D.subarray(M),W)}var j=r[u++];if(j){255==j?j=32512+(r[u++]|r[u++]<<8):j>127&&(j=j-128<<8|r[u++]);var C=r[u++];3&C&&f(0);for(var H=[g,d,w],L=2;L>-1;--L){var Z=C>>2+(L<<1)&3;if(1==Z){var q=new t([0,0,r[u++]]);H[L]={s:q.subarray(2,3),n:q.subarray(0,1),t:new e(q.buffer,0,1),b:0}}else 2==Z?(u=(s=y(r,u,9-(1&L)))[0],H[L]=s[1]):3==Z&&(n.t||f(0),H[L]=n.t[L])}var G=n.t=H,J=G[0],K=G[1],N=G[2],P=r[c-1];P||f(0);var Q=(c<<3)-8+b(P)-N.b,R=Q>>3,V=0,X=(r[R]|r[R+1]<<8)>>(7&Q)&(1<<N.b)-1,Y=(r[R=(Q-=K.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<K.b)-1,$=(r[R=(Q-=J.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<J.b)-1;for(++j;--j;){var _=N.s[X],rr=N.n[X],tr=J.s[$],er=J.n[$],nr=K.s[Y],ar=K.n[Y],sr=1<<nr,ir=sr+((r[R=(Q-=nr)>>3]|r[R+1]<<8|r[R+2]<<16|r[R+3]<<24)>>>(7&Q)&sr-1);R=(Q-=k[tr])>>3;var or=A[tr]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<k[tr])-1);R=(Q-=z[_])>>3;var ur=E[_]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<z[_])-1);if(R=(Q-=rr)>>3,X=N.t[X]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<rr)-1),R=(Q-=er)>>3,$=J.t[$]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<er)-1),R=(Q-=ar)>>3,Y=K.t[Y]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<ar)-1),ir>3)n.o[2]=n.o[1],n.o[1]=n.o[0],n.o[0]=ir-=3;else{var hr=ir-(0!=ur);hr?(ir=3==hr?n.o[0]-1:n.o[hr],hr>1&&(n.o[2]=n.o[1]),n.o[1]=n.o[0],n.o[0]=ir):ir=n.o[0]}for(L=0;L<ur;++L)D[V+L]=D[M+L];M+=ur;var fr=(V+=ur)-ir;if(fr<0){var lr=-fr,vr=n.e+fr;for(lr>or&&(lr=or),L=0;L<lr;++L)D[V+L]=n.w[vr+L];V+=lr,or-=lr,fr=0}for(L=0;L<or;++L)D[V+L]=D[fr+L];V+=or}if(V!=M)for(;M<D.length;)D[V++]=D[M++];else V=D.length;a?n.y+=V:D=i(D,0,V)}else if(a){if(n.y+=B,M)for(L=0;L<B;++L)D[L]=D[M+L]}else M&&(D=i(D,M));return n.b=c,D}f(2)}},S=function(r,e){if(1==r.length)return r[0];for(var n=new t(e),a=0,s=0;a<r.length;++a){var i=r[a];n.set(i,s),s+=i.length}return n};function B(r,t){for(var e=[],n=+!t,a=0,s=0;r.length;){var i=c(r,n||t);if("object"==typeof i){for(n?(t=null,i.w.length==i.u&&(e.push(t=i.w),s+=i.u)):(e.push(t),i.e=0);!i.l;){var o=F(r,i,t);o||f(5),t?i.e=i.y:(e.push(o),s+=o.length,u(i.w,0,o.length),i.w.set(o,i.w.length-o.length))}a=i.b+4*i.c}else a=i;r=r.subarray(a)}return S(e,s)}_e.decompress=B;var I=function(){function r(r){this.ondata=r,this.c=[],this.l=0,this.z=0}return r.prototype.push=function(r,e){if("number"==typeof this.s){var n=Math.min(r.length,this.s);r=r.subarray(n),this.s-=n}var a=r.length+this.l;if(!this.s){if(e){if(!a)return void this.ondata(new t(0),!0);a<5&&f(5)}else if(a<18)return this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),"number"==typeof(this.s=c(r)))return this.push(r,e)}if("number"!=typeof this.s){if(a<(this.z||3))return e&&f(5),this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),!this.z&&a<(this.z=2&r[this.s.b]?4:3+(r[this.s.b]>>3|r[this.s.b+1]<<5|r[this.s.b+2]<<13)))return e&&f(5),this.c.push(r),void(this.l=a);for(this.z=0;;){var s=F(r,this.s);if(!s){e&&f(5);var i=r.subarray(this.s.b);return this.s.b=0,this.c.push(i),void(this.l+=i.length)}if(this.ondata(s,!1),u(this.s.w,0,s.length),this.s.w.set(s,this.s.w.length-s.length),this.s.l){var o=r.subarray(this.s.b);return this.s=4*this.s.c,void this.push(o,e)}}}else e&&f(5)},r}();_e.Decompress=I;return _e})</script>
+    <script>
+'use strict';
+/* =====================================================================
+   Wikipedia Offline — a single-file reader for Kiwix ZIM archives.
+   The archive is never loaded whole: every read is a random-access
+   File.slice(), so a 50 GB wikipedia_en_all_nopic works like a 50 MB
+   one. No server, no network, no service worker.
+   ===================================================================== */
+
+/* ---------------- utilities ---------------- */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function fmtBytes(n) {
+  if (n == null || isNaN(n)) return '';
+  var units = ['bytes', 'KB', 'MB', 'GB', 'TB'], i = 0, v = n;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + units[i];
+}
+function decodeSafe(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var UTF8 = new TextDecoder('utf-8');
+
+/* The exact byte length of the first zstd frame in buf. Cluster reads
+   can run past the frame's end (the last cluster is read up to the
+   checksum at EOF), and fzstd rejects trailing bytes as a bogus
+   concatenated frame — so the frame is measured and sliced first.
+   Frame layout: header descriptor gives the optional fields, then a
+   chain of blocks whose headers carry their stored sizes. */
+function zstdFrameLength(buf) {
+  var magic = (buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24)) >>> 0;
+  if (magic >= 0x184D2A50 && magic <= 0x184D2A5F) { /* skippable frame */
+    return 8 + ((buf[4] | (buf[5] << 8) | (buf[6] << 16) | (buf[7] << 24)) >>> 0);
+  }
+  if (magic !== 0xFD2FB528) return buf.length;
+  var pos = 4;
+  var fhd = buf[pos++];
+  var fcsFlag = fhd >> 6, single = (fhd >> 5) & 1, checksum = (fhd >> 2) & 1, dictFlag = fhd & 3;
+  if (!single) pos += 1; /* window descriptor */
+  pos += [0, 1, 2, 4][dictFlag];
+  pos += fcsFlag === 0 ? (single ? 1 : 0) : [0, 2, 4, 8][fcsFlag];
+  for (;;) {
+    if (pos + 3 > buf.length) return buf.length;
+    var bh = buf[pos] | (buf[pos + 1] << 8) | (buf[pos + 2] << 16);
+    pos += 3;
+    var blockType = (bh >> 1) & 3, blockSize = bh >> 3;
+    pos += blockType === 1 ? 1 : blockSize; /* RLE blocks store a single byte */
+    if (pos > buf.length) return buf.length;
+    if (bh & 1) break;
+  }
+  if (checksum) pos += 4;
+  return pos;
+}
+/* Zstandard, pure JS (fzstd). One-shot helper over the streaming class,
+   which also handles frames whose content size is not stored. */
+function zstdDecompress(data) {
+  return new Promise(function (resolve, reject) {
+    var chunks = [], total = 0, done = false;
+    var d = new fzstd.Decompress();
+    d.ondata = function (chunk, final) {
+      chunks.push(chunk); total += chunk.length;
+      if (final && !done) {
+        done = true;
+        var out = new Uint8Array(total), off = 0;
+        for (var i = 0; i < chunks.length; i++) { out.set(chunks[i], off); off += chunks[i].length; }
+        resolve(out);
+      }
+    };
+    try { d.push(data.subarray(0, zstdFrameLength(data)), true); } catch (e) { if (!done) reject(e); }
+  });
+}
+/* zlib clusters (compression type 2) — not used by current Kiwix
+   archives, but cheap to support where DecompressionStream exists. */
+function zlibDecompress(data) {
+  if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('zlib clusters are not supported by this browser'));
+  var ds = new DecompressionStream('deflate');
+  var stream = new Blob([data]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+}
+
+/* ---------------- ZIM archive ---------------- */
+function ZimArchive(file) {
+  this.file = file;
+  this.entryCount = 0; this.clusterCount = 0;
+  this.urlPtrPos = 0; this.clusterPtrPos = 0; this.checksumPos = 0;
+  this.mainPageIndex = 0; this.mimeList = [];
+  this.meta = {};
+  this._direntCache = new Map();       // entry index -> dirent
+  this._ptrPageCache = new Map();      // page no -> Uint8Array of the url pointer table
+  this._clusterCache = new Map();      // cluster no -> Promise<{data, offsets}>
+  this._clusterBytes = 0;
+  this._existsCache = new Map();       // path -> bool
+  this._titleListing = null;           // Uint32Array of entry indices sorted by title key
+  this._titleListingLoaded = false;
+}
+ZimArchive.prototype.readAt = function (off, len) {
+  return this.file.slice(off, off + len).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+};
+ZimArchive.prototype.open = function () {
+  var self = this;
+  return this.readAt(0, 80).then(function (h) {
+    var dv = new DataView(h.buffer, h.byteOffset, h.byteLength);
+    if (dv.getUint32(0, true) !== 72173914) throw new Error('That file is not a ZIM archive (bad magic number).');
+    self.entryCount = dv.getUint32(24, true);
+    self.clusterCount = dv.getUint32(28, true);
+    self.urlPtrPos = Number(dv.getBigUint64(32, true));
+    self.clusterPtrPos = Number(dv.getBigUint64(48, true));
+    var mimeListPos = Number(dv.getBigUint64(56, true));
+    self.mainPageIndex = dv.getUint32(64, true);
+    self.checksumPos = Number(dv.getBigUint64(72, true));
+    return self.readAt(mimeListPos, 8192);
+  }).then(function (buf) {
+    var list = [], cur = [];
+    for (var i = 0; i < buf.length; i++) {
+      if (buf[i] === 0) { if (cur.length === 0) break; list.push(UTF8.decode(new Uint8Array(cur))); cur = []; }
+      else cur.push(buf[i]);
+    }
+    this.mimeList = list;
+    return this._readMetadata();
+  }.bind(this));
+};
+ZimArchive.prototype._readMetadata = function () {
+  var self = this, names = ['Title', 'Description', 'Name', 'Language', 'Creator', 'Date', 'Publisher', 'Counter'];
+  var chain = Promise.resolve();
+  names.forEach(function (name) {
+    chain = chain.then(function () {
+      return self.findByPath('M/' + name).then(function (f) {
+        if (!f) return;
+        return self.getBlob(f.dirent).then(function (b) { self.meta[name] = UTF8.decode(b).replace(/\s+$/, ''); });
+      });
+    });
+  });
+  return chain;
+};
+ZimArchive.prototype.mimeOf = function (d) {
+  if (d.mimeType === 0xFFFF) return 'redirect';
+  return this.mimeList[d.mimeType] || 'application/octet-stream';
+};
+/* Pointer table is read in 32 KB pages (4096 pointers each). */
+ZimArchive.prototype._entryOffset = function (index) {
+  var PAGE = 4096, pageNo = Math.floor(index / PAGE), within = index % PAGE, self = this;
+  var page = this._ptrPageCache.get(pageNo);
+  if (!page) {
+    page = this.readAt(this.urlPtrPos + pageNo * PAGE * 8, PAGE * 8);
+    this._ptrPageCache.set(pageNo, page);
+    if (this._ptrPageCache.size > 24) this._ptrPageCache.delete(this._ptrPageCache.keys().next().value);
+  }
+  return page.then(function (buf) {
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    return Number(dv.getBigUint64(within * 8, true));
+  });
+};
+ZimArchive.prototype.direntByIndex = function (index) {
+  var cached = this._direntCache.get(index);
+  if (cached) return Promise.resolve(cached);
+  var self = this;
+  return this._entryOffset(index).then(function (off) { return self._readDirent(index, off, 8192); });
+};
+ZimArchive.prototype._readDirent = function (index, off, tryLen) {
+  var self = this;
+  return this.readAt(off, tryLen).then(function (buf) {
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    var mimeType = dv.getUint16(0, true);
+    var paramLen = buf[2];
+    var ns = String.fromCharCode(buf[3]);
+    var p = 8, redirectIndex = null, clusterNumber = null, blobNumber = null;
+    if (mimeType === 0xFFFF) { redirectIndex = dv.getUint32(p, true); p += 4; }
+    else { clusterNumber = dv.getUint32(p, true); blobNumber = dv.getUint32(p + 4, true); p += 8; }
+    var z1 = -1, z2 = -1, i;
+    for (i = p; i < buf.length; i++) if (buf[i] === 0) { z1 = i; break; }
+    if (z1 >= 0) for (i = z1 + 1; i < buf.length; i++) if (buf[i] === 0) { z2 = i; break; }
+    if (z1 < 0 || z2 < 0) {
+      if (tryLen < 1048576) return self._readDirent(index, off, tryLen * 4);
+      throw new Error('Corrupt directory entry at index ' + index);
+    }
+    var url = UTF8.decode(buf.subarray(p, z1));
+    var title = UTF8.decode(buf.subarray(z1 + 1, z2));
+    var d = {
+      index: index, mimeType: mimeType, ns: ns, url: url, title: title,
+      redirectIndex: redirectIndex, clusterNumber: clusterNumber, blobNumber: blobNumber,
+      path: ns + '/' + url, paramLen: paramLen
+    };
+    if (self._direntCache.size > 6000) self._direntCache.clear();
+    self._direntCache.set(index, d);
+    return d;
+  });
+};
+/* Entries are sorted by path (namespace + '/' + url) in byte order, which
+   matches JS string comparison on the decoded strings. */
+ZimArchive.prototype.findByPath = function (path) {
+  var hit = this._existsCache.get(path);
+  if (hit === true) { /* fall through: we still need the dirent */ }
+  var self = this, lo = 0, hi = this.entryCount - 1;
+  function step() {
+    if (lo > hi) { self._existsCache.set(path, false); return null; }
+    var mid = (lo + hi) >> 1;
+    return self.direntByIndex(mid).then(function (d) {
+      if (d.path === path) { self._existsCache.set(path, true); return { index: mid, dirent: d }; }
+      if (d.path < path) lo = mid + 1; else hi = mid - 1;
+      return step();
+    });
+  }
+  return step();
+};
+ZimArchive.prototype.exists = function (path) {
+  var c = this._existsCache.get(path);
+  if (c !== undefined) return Promise.resolve(c);
+  return this.findByPath(path).then(function (f) { return !!f; });
+};
+ZimArchive.prototype.resolve = function (dirent) {
+  var self = this, d = dirent, hops = 0;
+  function step() {
+    if (d.mimeType !== 0xFFFF || hops >= 16) return d;
+    hops++;
+    return self.direntByIndex(d.redirectIndex).then(function (nd) { d = nd; return step(); });
+  }
+  return Promise.resolve().then(step);
+};
+ZimArchive.prototype._readCluster = function (n) {
+  var cached = this._clusterCache.get(n);
+  if (cached) return cached;
+  var self = this;
+  var promise = (function () {
+    var startP = self.readAt(self.clusterPtrPos + n * 8, 8);
+    var endP = (n + 1 < self.clusterCount)
+      ? self.readAt(self.clusterPtrPos + (n + 1) * 8, 8)
+      : Promise.resolve(null);
+    return Promise.all([startP, endP]).then(function (r) {
+      var start = Number(new DataView(r[0].buffer, r[0].byteOffset, 8).getBigUint64(0, true));
+      var end = r[1] ? Number(new DataView(r[1].buffer, r[1].byteOffset, 8).getBigUint64(0, true)) : self.checksumPos;
+      return self.readAt(start, end - start);
+    }).then(function (raw) {
+      var info = raw[0], comp = info & 0x0F, extended = !!(info & 0x10);
+      var body = raw.subarray(1);
+      var dataP;
+      if (comp === 1) dataP = Promise.resolve(new Uint8Array(body));
+      else if (comp === 5) dataP = zstdDecompress(body);
+      else if (comp === 2) dataP = zlibDecompress(body);
+      else return Promise.reject(new Error('Unsupported cluster compression type ' + comp));
+      return dataP.then(function (data) {
+        var dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+        var first = extended ? Number(dv.getBigUint64(0, true)) : dv.getUint32(0, true);
+        var blobCount = Math.round(first / (extended ? 8 : 4)) - 1;
+        var offsets = new Array(blobCount + 1);
+        for (var i = 0; i <= blobCount; i++) offsets[i] = extended ? Number(dv.getBigUint64(i * 8, true)) : dv.getUint32(i * 4, true);
+        return { data: data, offsets: offsets };
+      });
+    });
+  })();
+  this._clusterCache.set(n, promise);
+  promise.then(function (cl) {
+    self._clusterBytes += cl.data.byteLength;
+    while (self._clusterBytes > 128 * 1024 * 1024 && self._clusterCache.size > 2) {
+      var k = self._clusterCache.keys().next().value;
+      if (k === n) break;
+      self._clusterCache.delete(k);
+      /* byte accounting is approximate after eviction; reset to be safe */
+      self._clusterBytes = cl.data.byteLength;
+    }
+  }, function () { self._clusterCache.delete(n); });
+  return promise;
+};
+ZimArchive.prototype.getBlob = function (dirent) {
+  return this._readCluster(dirent.clusterNumber).then(function (cl) {
+    return cl.data.subarray(cl.offsets[dirent.blobNumber], cl.offsets[dirent.blobNumber + 1]);
+  });
+};
+ZimArchive.prototype.getText = function (dirent) {
+  var mime = this.mimeOf(dirent);
+  var m = /charset=([^\s;]+)/i.exec(mime), label = m ? m[1].replace(/["']/g, '') : 'utf-8';
+  var dec;
+  try { dec = new TextDecoder(label); } catch (e) { dec = UTF8; }
+  return this.getBlob(dirent).then(function (b) { return dec.decode(b); });
+};
+/* Title search index: X/listing/titleOrdered/v1 is a flat u32 array of
+   entry indices sorted by (title, or url when the title is empty). */
+ZimArchive.prototype.loadTitleListing = function () {
+  var self = this;
+  if (this._titleListingLoaded) return Promise.resolve(this._titleListing);
+  this._titleListingLoaded = true;
+  return this.findByPath('X/listing/titleOrdered/v1').then(function (f) {
+    if (!f) return null;
+    return self.getBlob(f.dirent).then(function (b) {
+      /* Copy into a fresh buffer: the blob's offset inside its cluster is
+         not guaranteed to be 4-byte aligned for a Uint32Array view. */
+      var aligned = new Uint8Array(b.byteLength);
+      aligned.set(b);
+      var arr = new Uint32Array(aligned.buffer);
+      self._titleListing = arr;
+      return arr;
+    });
+  }).catch(function () { return null; });
+};
+ZimArchive.prototype._titleKey = function (entryIndex) {
+  return this.direntByIndex(entryIndex).then(function (d) { return d.title !== '' ? d.title : d.url; });
+};
+ZimArchive.prototype._titleLowerBound = function (key) {
+  var arr = this._titleListing, self = this, lo = 0, hi = arr.length;
+  function step() {
+    if (lo >= hi) return lo;
+    var mid = (lo + hi) >> 1;
+    return self._titleKey(arr[mid]).then(function (k) {
+      if (k < key) lo = mid + 1; else hi = mid;
+      return step();
+    });
+  }
+  return Promise.resolve().then(step);
+};
+function titleVariants(q) {
+  var out = [], seen = {};
+  function add(v) { if (v && !seen[v]) { seen[v] = 1; out.push(v); } }
+  var lower = q.toLowerCase();
+  add(q);
+  add(lower.charAt(0).toUpperCase() + lower.slice(1)); /* Capitalised */
+  add(lower.replace(/(^|\s)(\S)/g, function (m, s, c) { return s + c.toUpperCase(); })); /* Title Case */
+  add(q.toUpperCase());
+  add(lower);
+  add(q.charAt(0).toLowerCase() + q.slice(1)); /* eBay-style: lowercase first letter */
+  add(q.replace(/ /g, '_'));
+  add(q.replace(/_/g, ' '));
+  return out;
+}
+/* Prefix search across case variants of the query, merged and ranked:
+   exact key first, then shorter titles, then listing order. */
+ZimArchive.prototype.searchTitles = function (query, limit) {
+  var self = this;
+  if (!this._titleListing) return Promise.resolve([]);
+  var variants = titleVariants(query), byIndex = new Map(), order = 0;
+  var chain = Promise.resolve();
+  variants.forEach(function (v) {
+    chain = chain.then(function () {
+      return self._titleLowerBound(v).then(function (start) {
+        var i = start, walked = 0, batch = [];
+        function walk() {
+          batch = [];
+          while (i < self._titleListing.length && walked < 400 && batch.length < 24) {
+            batch.push(i); i++; walked++;
+          }
+          if (!batch.length) return null;
+          return Promise.all(batch.map(function (li) {
+            return self.direntByIndex(self._titleListing[li]).then(function (d) { return { li: li, d: d }; });
+          })).then(function (rows) {
+            for (var r = 0; r < rows.length; r++) {
+              var d = rows[r].d, key = d.title !== '' ? d.title : d.url;
+              if (key.indexOf(v) !== 0) return 'stop';
+              if (!byIndex.has(d.index)) byIndex.set(d.index, { dirent: d, key: key, ord: order++ });
+            }
+            return walk();
+          }).then(function (res) { if (res === 'stop') return null; });
+        }
+        return walk();
+      });
+    });
+  });
+  return chain.then(function () {
+    var results = [];
+    byIndex.forEach(function (v) { results.push(v); });
+    var ql = query.toLowerCase();
+    results.sort(function (a, b) {
+      var ae = a.key.toLowerCase() === ql ? 0 : 1, be = b.key.toLowerCase() === ql ? 0 : 1;
+      if (ae !== be) return ae - be;
+      var an = (a.dirent.ns === 'C' || a.dirent.ns === 'A') ? 0 : 1, bn = (b.dirent.ns === 'C' || b.dirent.ns === 'A') ? 0 : 1;
+      if (an !== bn) return an - bn;
+      if (a.key.length !== b.key.length) return a.key.length - b.key.length;
+      var ak = a.key.toLowerCase(), bk = b.key.toLowerCase();
+      if (ak !== bk) return ak < bk ? -1 : 1;
+      if (a.key !== b.key) return a.key < b.key ? -1 : 1;
+      return a.ord - b.ord;
+    });
+    return results.slice(0, limit);
+  });
+};
+ZimArchive.prototype.randomArticle = function () {
+  var self = this, tries = 0;
+  function attempt() {
+    tries++;
+    var idx;
+    if (self._titleListing) idx = self._titleListing[Math.floor(Math.random() * self._titleListing.length)];
+    else idx = Math.floor(Math.random() * self.entryCount);
+    return self.direntByIndex(idx).then(function (d) { return self.resolve(d); }).then(function (d) {
+      var ok = d.ns === 'C' && /text\/html/.test(self.mimeOf(d)) && d.url !== 'index' && d.url.indexOf('_res_') !== 0;
+      if (ok) return d;
+      if (tries < 40) return attempt();
+      return null;
+    });
+  }
+  return attempt();
+};
+
+/* ---------------- app state ---------------- */
+var zim = null;
+var viewToken = 0;         // increments on every navigation; stale async work checks it
+var blobUrls = [];         // object URLs to revoke on navigation
+
+function revokeBlobUrls() {
+  for (var i = 0; i < blobUrls.length; i++) URL.revokeObjectURL(blobUrls[i]);
+  blobUrls = [];
+}
+
+/* ---------------- routing ---------------- */
+function articleHash(path, anchor) {
+  return '#/a/' + encodeURIComponent(path) + (anchor ? '/' + encodeURIComponent(anchor) : '');
+}
+function goArticle(path, anchor) {
+  var h = articleHash(path, anchor);
+  if (location.hash === h) { route(); } else location.hash = h;
+}
+function goSearch(q) {
+  var h = '#/search/' + encodeURIComponent(q);
+  if (location.hash === h) { route(); } else location.hash = h;
+}
+function goHome() {
+  if (location.hash === '' || location.hash === '#/') { route(); } else location.hash = '#/';
+}
+function parseRoute() {
+  var h = location.hash || '';
+  if (h.indexOf('#/a/') === 0) {
+    var parts = h.slice(4).split('/');
+    return { name: 'article', path: decodeSafe(parts[0]), anchor: parts.length > 1 ? decodeSafe(parts.slice(1).join('/')) : '' };
+  }
+  if (h.indexOf('#/search/') === 0) return { name: 'search', q: decodeSafe(h.slice(9)) };
+  return { name: 'home' };
+}
+function setView(name) {
+  $('#view-home').hidden = name !== 'home';
+  $('#appbar').hidden = name === 'home';
+  $('#view-article').hidden = name !== 'article';
+  $('#view-search').hidden = name !== 'search';
+  hideAllSuggests();
+}
+function route() {
+  var r = parseRoute();
+  viewToken++;
+  revokeBlobUrls();
+  if (r.name === 'home') { setView('home'); document.title = 'Wikipedia Offline'; window.scrollTo(0, 0); }
+  else if (r.name === 'article') { setView('article'); showArticle(r.path, r.anchor, viewToken); }
+  else if (r.name === 'search') { setView('search'); showSearch(r.q, viewToken); }
+}
+window.addEventListener('hashchange', route);
+
+/* ---------------- opening an archive ---------------- */
+var fileInput = $('#file-input');
+function setOpenStatus(msg) {
+  var el = $('#open-status');
+  if (!msg) { el.hidden = true; el.textContent = ''; }
+  else { el.hidden = false; el.textContent = msg; }
+}
+function setOpenError(msg) {
+  var el = $('#open-error');
+  if (!msg) { el.hidden = true; el.textContent = ''; }
+  else { el.hidden = false; el.textContent = msg; }
+}
+function openFile(file) {
+  if (!file) return;
+  setOpenError(''); setOpenStatus('Reading ' + file.name + ' …');
+  var candidate = new ZimArchive(file);
+  return candidate.open().then(function () {
+    zim = candidate;
+    setOpenStatus('Indexing titles …');
+    return zim.loadTitleListing();
+  }).then(function () {
+    setOpenStatus('');
+    refreshArchiveUI();
+    var r = parseRoute();
+    if (r.name !== 'home') route(); else document.title = 'Wikipedia Offline';
+    return true;
+  }).catch(function (err) {
+    zim = null;
+    setOpenStatus('');
+    setOpenError('Could not open that file: ' + (err && err.message ? err.message : err));
+    refreshArchiveUI();
+    return false;
+  });
+}
+function closeArchive() {
+  zim = null;
+  refreshArchiveUI();
+  goHome();
+}
+function refreshArchiveUI() {
+  var has = !!zim;
+  $('#home-search').disabled = !has;
+  $('#btn-search').disabled = !has;
+  $('#btn-main').disabled = !has;
+  $('#btn-random').disabled = !has;
+  $('#home-open-btn').hidden = has;
+  $('#open-panel').hidden = has;
+  $('#archive-card').hidden = !has;
+  if (has) {
+    var title = zim.meta.Title || zim.file.name;
+    $('#arc-title').textContent = title;
+    $('#arc-desc').textContent = zim.meta.Description || '';
+    $('#arc-desc').hidden = !zim.meta.Description;
+    $('#home-tagline').textContent = zim.meta.Description || 'The Free Encyclopedia';
+    var bits = [zim.file.name, fmtBytes(zim.file.size), zim.entryCount.toLocaleString('en-US') + ' entries'];
+    if (zim.meta.Language) bits.push('Language: ' + zim.meta.Language);
+    if (zim.meta.Date) bits.push(zim.meta.Date);
+    $('#arc-meta').textContent = bits.join('  ·  ');
+    $('#bar-arc-name').textContent = title;
+    $('#home-search').placeholder = 'Search ' + (zim.meta.Name || 'Wikipedia');
+  } else {
+    $('#bar-arc-name').textContent = '';
+    $('#home-tagline').textContent = 'The Free Encyclopedia';
+    $('#home-search').placeholder = 'Search Wikipedia';
+  }
+}
+/* File handles are stored, never the archive itself. Folder access always starts
+   with a browser picker; a local HTML page cannot inspect its own directory. */
+var rememberedHandle = null;
+function handleDB() {
+  return new Promise(function (resolve, reject) {
+    var request = indexedDB.open('wiki-offline-handles', 1);
+    request.onupgradeneeded = function () { request.result.createObjectStore('handles'); };
+    request.onsuccess = function () { resolve(request.result); };
+    request.onerror = function () { reject(request.error); };
+  });
+}
+function savedHandle(mode, value) {
+  return handleDB().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction('handles', mode === 'get' ? 'readonly' : 'readwrite');
+      var store = tx.objectStore('handles');
+      var req = mode === 'get' ? store.get('archive') : store.put(value, 'archive');
+      var result;
+      req.onsuccess = function () { result = req.result; };
+      tx.oncomplete = function () { db.close(); resolve(result); };
+      tx.onerror = tx.onabort = function () { db.close(); reject(tx.error); };
+    });
+  });
+}
+function showRemembered(handle) {
+  rememberedHandle = handle;
+  var button = $('#remembered-btn');
+  button.textContent = 'Open remembered archive: ' + handle.name;
+  button.hidden = false;
+}
+function rememberStatus(message) {
+  var el = $('#remember-status');
+  el.textContent = message;
+  el.hidden = !message;
+}
+async function rememberAndOpen(handle) {
+  var opened = await openFile(await handle.getFile());
+  if (!opened) return;
+  try {
+    await savedHandle('put', handle);
+    showRemembered(handle);
+    rememberStatus('Remembered for next time. Your browser may ask for permission again.');
+  } catch (_) {
+    rememberStatus('This browser could not remember the archive. You will need to choose it again.');
+  }
+}
+async function openRemembered() {
+  if (!rememberedHandle) return;
+  try {
+    var permission = await rememberedHandle.queryPermission({ mode: 'read' });
+    if (permission !== 'granted') permission = await rememberedHandle.requestPermission({ mode: 'read' });
+    if (permission !== 'granted') { setOpenError('Permission to read the archive was not granted.'); return; }
+    await openFile(await rememberedHandle.getFile());
+  } catch (err) { setOpenError('Could not access the remembered archive. Choose it again or select its folder.'); }
+}
+if (window.showDirectoryPicker && window.indexedDB) {
+  $('#folder-btn').hidden = false;
+  $('#folder-hint').hidden = false;
+  $('#folder-btn').addEventListener('click', async function () {
+    try {
+      var folder = await window.showDirectoryPicker({ mode: 'read' });
+      var found = [];
+      for await (var entry of folder.values()) {
+        if (entry.kind === 'file' && /\.zim$/i.test(entry.name)) found.push(entry);
+      }
+      found.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      if (!found.length) { setOpenError('No .zim files found in that folder.'); return; }
+      setOpenError('');
+      for (var i = 0; i < found.length; i++) {
+        if (window.confirm('Use ' + found[i].name + '?')) {
+          var handle = found[i];
+          await rememberAndOpen(handle);
+          return;
+        }
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') setOpenError('Could not scan that folder: ' + (err.message || err));
+    }
+  });
+  $('#remembered-btn').addEventListener('click', openRemembered);
+  savedHandle('get').then(async function (handle) {
+    if (!handle || zim) return;
+    showRemembered(handle);
+    // Never trigger a permission prompt without a user gesture.
+    if (await handle.queryPermission({ mode: 'read' }) === 'granted' && !zim) {
+      if (window.confirm('Use ' + handle.name + '?')) await openRemembered();
+    } else if (!zim) {
+      setOpenStatus('Your browser remembers ' + handle.name + '. Click the button below to allow access and open it.');
+    }
+  }).catch(function () {});
+}
+async function chooseArchive() {
+  if (!window.showOpenFilePicker || !window.indexedDB) {
+    fileInput.click();
+    return;
+  }
+  try {
+    var handles = await window.showOpenFilePicker({
+      multiple: false,
+      types: [{ description: 'ZIM archive', accept: { 'application/octet-stream': ['.zim', '.zimaa'] } }]
+    });
+    if (handles[0]) await rememberAndOpen(handles[0]);
+  } catch (err) {
+    if (err.name !== 'AbortError') setOpenError('Could not select the archive: ' + (err.message || err));
+  }
+}
+$('#pick-btn').addEventListener('click', chooseArchive);
+$('#home-open-btn').addEventListener('click', chooseArchive);
+$('#bar-open-btn').addEventListener('click', chooseArchive);
+$('#arc-change').addEventListener('click', chooseArchive);
+$('#arc-close').addEventListener('click', closeArchive);
+fileInput.addEventListener('change', function () {
+  if (fileInput.files && fileInput.files[0]) openFile(fileInput.files[0]).then(function (opened) {
+    if (opened) rememberStatus('This browser cannot remember files selected this way.');
+  });
+  fileInput.value = '';
+});
+/* Drag & drop anywhere */
+var dragDepth = 0;
+window.addEventListener('dragenter', function (e) { e.preventDefault(); dragDepth++; $('#drop-overlay').hidden = false; });
+window.addEventListener('dragover', function (e) { e.preventDefault(); });
+window.addEventListener('dragleave', function (e) { e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) $('#drop-overlay').hidden = true; });
+window.addEventListener('drop', function (e) {
+  e.preventDefault(); dragDepth = 0; $('#drop-overlay').hidden = true;
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]).then(function (opened) {
+    if (opened) rememberStatus('Dropped files cannot be remembered. Use Choose .zim file to save your choice.');
+  });
+});
+
+/* ---------------- link resolution ---------------- */
+/* Resolve an href found in article HTML against the current entry path.
+   Returns {path, anchor} | {anchor} | {external} | null. */
+function resolveHref(raw, currentPath) {
+  if (!raw) return null;
+  var href = String(raw).trim();
+  if (!href) return null;
+  if (href.charAt(0) === '#') return { anchor: decodeSafe(href.slice(1)) };
+  var anchor = '';
+  var hIdx = href.indexOf('#');
+  if (hIdx >= 0) { anchor = decodeSafe(href.slice(hIdx + 1)); href = href.slice(0, hIdx); }
+  var qIdx = href.indexOf('?');
+  if (qIdx >= 0) href = href.slice(0, qIdx);
+  var wiki = /^https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/(.+)$/i.exec(href);
+  if (wiki) return { path: 'C/' + decodeSafe(wiki[1]), anchor: anchor };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { external: String(raw) };
+  var rel = decodeSafe(href);
+  if (rel.charAt(0) === '/') return { path: rel.slice(1), anchor: anchor };
+  var baseDir = currentPath.slice(0, currentPath.lastIndexOf('/') + 1);
+  while (rel.indexOf('./') === 0) rel = rel.slice(2);
+  var guard = 0;
+  while (rel.indexOf('../') === 0 && guard++ < 4) {
+    rel = rel.slice(3);
+    var trimmed = baseDir.replace(/\/$/, '');
+    var cut = trimmed.lastIndexOf('/');
+    baseDir = cut >= 0 ? trimmed.slice(0, cut + 1) : '';
+  }
+  return { path: baseDir + rel, anchor: anchor };
+}
+function parseMetaRefresh(html) {
+  var head = html.slice(0, 8192);
+  var tag = /<meta[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/i.exec(head);
+  if (!tag) return null;
+  var content = /content\s*=\s*"([^"]*)"/i.exec(tag[0]) || /content\s*=\s*'([^']*)'/i.exec(tag[0]);
+  if (!content) return null;
+  var url = /url\s*=\s*(.+)$/i.exec(content[1]);
+  if (!url) return null;
+  return url[1].replace(/^['"]|['"]$/g, '').trim();
+}
+
+/* ---------------- article rendering ---------------- */
+function showNeedArchive(path) {
+  $('#article-title').textContent = 'No archive open';
+  $('#article-source').textContent = '';
+  $('#article-loading').hidden = true;
+  var body = $('#article-body');
+  body.innerHTML = '';
+  var extra = $('#article-extra');
+  extra.innerHTML = '<div class="notfound-box"><h2>Open a .zim archive first</h2>' +
+    '<p>This page links to <b>' + escHtml(path) + '</b> inside a Wikipedia archive, but no archive is open yet. ' +
+    'Drop a .zim file anywhere on the page, or use the button below.</p>' +
+    '<p><button class="gbtn" id="nf-open" type="button">Choose .zim file&hellip;</button></p></div>';
+  $('#nf-open').addEventListener('click', chooseArchive);
+}
+function showNotFound(path) {
+  var title = path.replace(/^C\//, '').replace(/_/g, ' ');
+  $('#article-title').textContent = title;
+  $('#article-source').textContent = '';
+  $('#article-loading').hidden = true;
+  $('#article-body').innerHTML = '';
+  var extra = $('#article-extra');
+  extra.innerHTML = '<div class="notfound-box"><h2>Wikipedia does not have an article with this exact name.</h2>' +
+    '<p><span class="nf-title">' + escHtml(title) + '</span> is not in this archive. ' +
+    'It may not have been written yet, or this export may not include it.</p>' +
+    '<p><a href="#/search/' + encodeURIComponent(title) + '">Search for &ldquo;' + escHtml(title) + '&rdquo;</a> &middot; ' +
+    '<a href="#/">Back to the main page</a></p></div>';
+}
+function scrollToAnchor(anchor) {
+  if (!anchor) { window.scrollTo(0, 0); return; }
+  var target = document.getElementById(anchor) || document.querySelector('[name="' + anchor.replace(/"/g, '\\"') + '"]');
+  if (target) target.scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+function showArticle(path, anchor, token) {
+  var body = $('#article-body'), extra = $('#article-extra');
+  body.innerHTML = ''; extra.innerHTML = '';
+  $('#article-title').textContent = path.replace(/^C\//, '').replace(/_/g, ' ');
+  $('#article-source').textContent = '';
+  document.title = $('#article-title').textContent + ' — Wikipedia Offline';
+  if (!zim) { $('#article-loading').hidden = true; showNeedArchive(path); return; }
+  $('#article-loading').hidden = false;
+  var currentPath = path, hops = 0;
+  function load(p) {
+    return zim.findByPath(p).then(function (f) {
+      if (!f) return null;
+      return zim.resolve(f.dirent).then(function (d) { return d; });
+    });
+  }
+  function follow(d) {
+    if (token !== viewToken) return;
+    if (!d) { $('#article-loading').hidden = true; showNotFound(currentPath); return; }
+    var mime = zim.mimeOf(d);
+    currentPath = d.path;
+    if (!/text\/html/i.test(mime)) { renderNonHtml(d, mime, token); return; }
+    zim.getText(d).then(function (html) {
+      if (token !== viewToken) return;
+      var refresh = parseMetaRefresh(html);
+      if (refresh && hops < 6) {
+        var r = resolveHref(refresh, d.path);
+        if (r && r.path) {
+          hops++;
+          currentPath = r.path;
+          if (r.anchor) anchor = r.anchor;
+          load(r.path).then(follow);
+          return;
+        }
+      }
+      /* Point the address bar at the entry we actually landed on. */
+      var want = articleHash(d.path, '');
+      if (location.hash !== want && hops > 0) history.replaceState(null, '', want);
+      renderHtmlArticle(d, html, anchor, token);
+    }).catch(function (err) { fail(err); });
+  }
+  function fail(err) {
+    if (token !== viewToken) return;
+    $('#article-loading').hidden = true;
+    extra.innerHTML = '<div class="notfound-box"><h2>Could not read that article</h2><p>' + escHtml(err && err.message ? err.message : err) + '</p></div>';
+  }
+  load(path).then(follow).catch(fail);
+}
+function renderNonHtml(d, mime, token) {
+  $('#article-loading').hidden = true;
+  var title = d.title || d.url.replace(/_/g, ' ');
+  $('#article-title').textContent = title;
+  document.title = title + ' — Wikipedia Offline';
+  var body = $('#article-body'), extra = $('#article-extra');
+  if (/^text\//i.test(mime)) {
+    zim.getText(d).then(function (text) {
+      if (token !== viewToken) return;
+      var pre = document.createElement('div');
+      pre.className = 'plain-text';
+      pre.textContent = text.slice(0, 200000);
+      body.innerHTML = ''; body.appendChild(pre);
+    });
+  } else {
+    zim.getBlob(d).then(function (b) {
+      if (token !== viewToken) return;
+      var url = URL.createObjectURL(new Blob([b], { type: mime }));
+      blobUrls.push(url);
+      extra.innerHTML = '<div class="notfound-box"><h2>' + escHtml(title) + '</h2>' +
+        '<p>This entry is a <b>' + escHtml(mime) + '</b> file (' + fmtBytes(b.byteLength) + '), not an article.</p>' +
+        '<p><a href="' + url + '" download="' + escHtml(d.url.split('/').pop()) + '">Download it</a></p></div>';
+    });
+  }
+}
+function renderHtmlArticle(d, html, anchor, token) {
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var node = doc.querySelector('#mw-content-text') || doc.querySelector('.mw-parser-output') || doc.body;
+  /* Strip anything active or external-loading. */
+  $$('script, iframe, form, object, embed, link, meta, title, base, style, noscript', node).forEach(function (el) { el.remove(); });
+  $$('*', node).forEach(function (el) {
+    var attrs = Array.prototype.slice.call(el.attributes || []);
+    attrs.forEach(function (at) {
+      if (/^on/i.test(at.name)) el.removeAttribute(at.name);
+      if ((at.name === 'href' || at.name === 'src') && /^\s*javascript:/i.test(at.value)) el.removeAttribute(at.name);
+    });
+    el.removeAttribute('srcset');
+  });
+  /* Rewrite links */
+  var internalLinks = [];
+  $$('a[href]', node).forEach(function (a) {
+    var raw = a.getAttribute('href');
+    var r = resolveHref(raw, d.path);
+    if (!r) { a.removeAttribute('href'); return; }
+    if (r.external) {
+      a.setAttribute('href', r.external);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.classList.add('external');
+      return;
+    }
+    if (r.anchor !== undefined && !r.path) {
+      a.setAttribute('href', '#');
+      a.setAttribute('data-anchor', r.anchor);
+      return;
+    }
+    a.setAttribute('href', articleHash(r.path, r.anchor || ''));
+    a.setAttribute('data-zim', r.path);
+    if (r.anchor) a.setAttribute('data-anchor', r.anchor);
+    internalLinks.push(r.path);
+  });
+  /* Images: keep inline data: placeholders; resolve internal ones to blob URLs */
+  var internalImgs = [];
+  $$('img', node).forEach(function (img) {
+    var src = img.getAttribute('src');
+    if (!src || src.indexOf('data:') === 0) return;
+    var r = resolveHref(src, d.path);
+    if (r && r.path) {
+      img.setAttribute('data-zimsrc', r.path);
+      img.removeAttribute('src');
+      internalImgs.push({ img: img, path: r.path });
+    } else if (r && r.external) {
+      img.removeAttribute('src'); /* external images cannot load offline; drop rather than hang */
+    }
+  });
+  /* Keep metadata tables in the article flow so their floats can sit beside
+     the text. Nested tables belong to their parent, not separate wrappers. */
+  $$('table', node).forEach(function (t) {
+    if (t.matches('.infobox, .sidebar') || t.parentElement.closest('table')) return;
+    var w = doc.createElement('div');
+    w.className = 'table-wrap';
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+  });
+  var title = d.title || d.url.replace(/_/g, ' ');
+  $('#article-title').textContent = title;
+  document.title = title + ' — Wikipedia Offline';
+  $('#article-source').textContent = 'From ' + (zim.meta.Title || 'Wikipedia') + ' · ' + zim.file.name;
+  $('#article-loading').hidden = true;
+  var body = $('#article-body');
+  body.innerHTML = '';
+  body.appendChild(document.importNode(node, true));
+  scrollToAnchor(anchor);
+  /* Red links + images, resolved asynchronously */
+  markRedLinks(internalLinks, token);
+  loadImages(internalImgs, token);
+}
+function markRedLinks(paths, token) {
+  var uniq = [], seen = {};
+  paths.forEach(function (p) { if (!seen[p]) { seen[p] = 1; uniq.push(p); } });
+  var i = 0;
+  function nextBatch() {
+    if (token !== viewToken) return;
+    var batch = uniq.slice(i, i + 10); i += 10;
+    if (!batch.length) return;
+    Promise.all(batch.map(function (p) {
+      return zim.exists(p).then(function (ok) { return { p: p, ok: ok }; });
+    })).then(function (rows) {
+      if (token !== viewToken) return;
+      rows.forEach(function (row) {
+        if (row.ok) return;
+        $$('a[data-zim]', $('#article-body')).forEach(function (a) {
+          if (a.getAttribute('data-zim') === row.p) a.classList.add('new');
+        });
+      });
+      nextBatch();
+    });
+  }
+  nextBatch();
+}
+function loadImages(imgs, token) {
+  var i = 0;
+  function next() {
+    if (token !== viewToken || i >= imgs.length) return;
+    var item = imgs[i++];
+    zim.findByPath(item.path).then(function (f) {
+      if (!f) return null;
+      return zim.resolve(f.dirent).then(function (d) {
+        return zim.getBlob(d).then(function (b) { return { b: b, mime: zim.mimeOf(d) }; });
+      });
+    }).then(function (res) {
+      if (res && token === viewToken) {
+        var url = URL.createObjectURL(new Blob([res.b], { type: res.mime }));
+        blobUrls.push(url);
+        var live = $('#article-body').querySelector('img[data-zimsrc="' + item.path.replace(/"/g, '\\"') + '"]');
+        if (live) live.setAttribute('src', url);
+      }
+      next();
+    }).catch(function () { next(); });
+  }
+  next();
+}
+/* In-article clicks: internal routes and same-page anchors */
+$('#article-body').addEventListener('click', function (e) {
+  var a = e.target.closest ? e.target.closest('a') : null;
+  if (!a) return;
+  var zimPath = a.getAttribute('data-zim');
+  var anch = a.getAttribute('data-anchor');
+  if (zimPath) {
+    e.preventDefault();
+    var r = parseRoute();
+    if (r.name === 'article' && r.path === zimPath) { scrollToAnchor(anch || ''); history.replaceState(null, '', articleHash(zimPath, anch || '')); }
+    else goArticle(zimPath, anch || '');
+  } else if (anch !== null && anch !== undefined && a.getAttribute('href') === '#') {
+    e.preventDefault();
+    scrollToAnchor(anch);
+  }
+});
+
+/* ---------------- search results ---------------- */
+function firstParagraphSnippet(d, token) {
+  return zim.getText(d).then(function (html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var node = doc.querySelector('#mw-content-text') || doc.querySelector('.mw-parser-output') || doc.body;
+    var ps = $$('p', node);
+    for (var i = 0; i < ps.length; i++) {
+      var t = (ps[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length >= 40) return t.length > 240 ? t.slice(0, 240).replace(/\s+\S*$/, '') + '…' : t;
+    }
+    return '';
+  }).catch(function () { return ''; });
+}
+function showSearch(q, token) {
+  document.title = 'Search results for “' + q + '” — Wikipedia Offline';
+  var head = $('#results-head'), list = $('#results-list');
+  list.innerHTML = '';
+  if (!zim) {
+    head.innerHTML = '';
+    list.innerHTML = '<div class="no-results"><h2>No archive open</h2><p>Open a .zim archive to search it.</p></div>';
+    return;
+  }
+  head.innerHTML = 'Searching for <b>' + escHtml(q) + '</b> …';
+  zim.loadTitleListing().then(function () {
+    return zim.searchTitles(q, 40);
+  }).then(function (results) {
+    if (token !== viewToken) return;
+    /* A single exact match goes straight to the article, like Wikipedia —
+       preferring a case-sensitive match when both "Golf" and "GOLF" exist. */
+    var exactPick = null, ciPick = null;
+    for (var ei = 0; ei < results.length; ei++) {
+      if (results[ei].key === q) { exactPick = results[ei]; break; }
+      if (!ciPick && results[ei].key.toLowerCase() === q.toLowerCase()) ciPick = results[ei];
+    }
+    if (exactPick || ciPick) {
+      goArticle((exactPick || ciPick).dirent.path, '');
+      return;
+    }
+    if (!results.length) {
+      head.innerHTML = '';
+      list.innerHTML = '<div class="no-results"><h2>No results for &ldquo;' + escHtml(q) + '&rdquo;</h2>' +
+        '<p>Suggestions:</p><ul><li>Check your spelling.</li>' +
+        '<li>Try different, or fewer, words — search matches the start of article titles.</li>' +
+        '<li>This archive may simply not contain the article.</li></ul></div>';
+      return;
+    }
+    head.innerHTML = 'About <b>' + results.length + '</b> result' + (results.length === 1 ? '' : 's') + ' for <b>' + escHtml(q) + '</b> — titles matching your search';
+    var frag = document.createDocumentFragment();
+    results.forEach(function (r, i) {
+      var div = document.createElement('div');
+      div.className = 'result';
+      var display = r.key;
+      div.innerHTML = '<div class="r-path">' + escHtml(r.dirent.path.replace(/^C\//, '').replace(/_/g, ' ')) + '</div>' +
+        '<h3><a href="' + articleHash(r.dirent.path, '') + '">' + escHtml(display) + '</a></h3>' +
+        '<p class="r-snippet pending" data-snippet="' + i + '">Loading snippet…</p>';
+      frag.appendChild(div);
+    });
+    list.appendChild(frag);
+    results.slice(0, 20).forEach(function (r, i) {
+      zim.resolve(r.dirent).then(function (d) {
+        return firstParagraphSnippet(d, token);
+      }).then(function (snippet) {
+        if (token !== viewToken) return;
+        var el = list.querySelector('[data-snippet="' + i + '"]');
+        if (!el) return;
+        el.classList.remove('pending');
+        el.textContent = snippet || 'No description available.';
+      });
+    });
+  }).catch(function (err) {
+    if (token !== viewToken) return;
+    head.innerHTML = '';
+    list.innerHTML = '<div class="no-results"><h2>Search failed</h2><p>' + escHtml(err && err.message ? err.message : err) + '</p></div>';
+  });
+}
+
+/* ---------------- autocomplete ---------------- */
+function hideAllSuggests() { $$('.suggest').forEach(function (el) { el.hidden = true; }); }
+function attachAutocomplete(input, box, form) {
+  var timer = null, token = 0, items = [], active = -1, suppressed = false;
+  var clearBtn = form.querySelector('.search-clear');
+  function hide() { box.hidden = true; items = []; active = -1; }
+  function render(results, q) {
+    box.innerHTML = '';
+    items = [];
+    if (!results.length) {
+      var empty = document.createElement('div');
+      empty.className = 'suggest-empty';
+      empty.textContent = 'No articles start with “' + q + '”';
+      box.appendChild(empty);
+    }
+    results.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'suggest-item'; b.setAttribute('role', 'option');
+      b.innerHTML = '<span class="sg-title">' + escHtml(r.key) + '</span>';
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); suppressed = true; hide(); input.blur(); goArticle(r.dirent.path, ''); });
+      box.appendChild(b);
+      items.push({ el: b, action: function () { goArticle(r.dirent.path, ''); } });
+    });
+    var row = document.createElement('button');
+    row.type = 'button'; row.className = 'suggest-item search-row'; row.setAttribute('role', 'option');
+    row.innerHTML = '<span class="sg-title">Search for &ldquo;' + escHtml(q) + '&rdquo;</span>';
+    row.addEventListener('mousedown', function (e) { e.preventDefault(); suppressed = true; hide(); submitSearch(q); });
+    box.appendChild(row);
+    items.push({ el: row, action: function () { submitSearch(q); } });
+    box.hidden = false;
+    active = -1;
+  }
+  function setActive(i) {
+    active = i;
+    items.forEach(function (it, j) { it.el.classList.toggle('active', j === i); });
+    if (items[i]) items[i].el.scrollIntoView({ block: 'nearest' });
+  }
+  function query() {
+    var q = input.value.trim();
+    if (suppressed || !zim || q.length < 1) { hide(); return; }
+    var my = ++token, vt = viewToken;
+    zim.loadTitleListing().then(function () { return zim.searchTitles(q, 9); }).then(function (results) {
+      if (my !== token || vt !== viewToken || document.activeElement !== input) return;
+      render(results, q);
+    }).catch(function () { /* suggestions are best-effort */ });
+  }
+  input.addEventListener('input', function () {
+    suppressed = false;
+    clearBtn.hidden = input.value.length === 0;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(query, 90);
+  });
+  input.addEventListener('focus', function () { suppressed = false; if (input.value.trim().length >= 1) query(); });
+  input.addEventListener('blur', function () { setTimeout(hide, 120); });
+  clearBtn.addEventListener('click', function () { input.value = ''; clearBtn.hidden = true; hide(); input.focus(); });
+  input.addEventListener('keydown', function (e) {
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(active + 1, items.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, -1)); }
+    else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); var it = items[active]; suppressed = true; hide(); input.blur(); it.action(); }
+    else if (e.key === 'Escape') { hide(); }
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    suppressed = true;
+    hide();
+    input.blur();
+    submitSearch(input.value.trim());
+  });
+}
+function submitSearch(q) {
+  if (!zim || !q) return;
+  /* Exact title (or exact path) goes straight to the article. */
+  zim.searchTitles(q, 10).then(function (results) {
+    var ci = null;
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].key === q) { goArticle(results[i].dirent.path, ''); return; }
+      if (!ci && results[i].key.toLowerCase() === q.toLowerCase()) ci = results[i];
+    }
+    if (ci) { goArticle(ci.dirent.path, ''); return; }
+    return zim.findByPath('C/' + q.replace(/ /g, '_')).then(function (f) {
+      if (f) goArticle(f.dirent.path, ''); else goSearch(q);
+    });
+  }).catch(function () { goSearch(q); });
+}
+attachAutocomplete($('#home-search'), $('#home-suggest'), $('#home-search-form'));
+attachAutocomplete($('#bar-search'), $('#bar-suggest'), $('#bar-search-form'));
+
+/* ---------------- landing buttons & brand ---------------- */
+$('#btn-search').addEventListener('click', function () {
+  var q = $('#home-search').value.trim();
+  if (q) submitSearch(q); else $('#home-search').focus();
+});
+$('#btn-main').addEventListener('click', function () {
+  if (!zim) return;
+  zim.direntByIndex(zim.mainPageIndex).then(function (d) { return zim.resolve(d); }).then(function (d) {
+    goArticle(d.path, '');
+  }).catch(function () {
+    zim.findByPath('C/index').then(function (f) { if (f) goArticle(f.dirent.path, ''); });
+  });
+});
+$('#btn-random').addEventListener('click', function () {
+  if (!zim) return;
+  zim.randomArticle().then(function (d) { if (d) goArticle(d.path, ''); });
+});
+function brandHome() { goHome(); }
+$('#brand-home').addEventListener('click', brandHome);
+$('#brand-home').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); brandHome(); } });
+document.addEventListener('click', function (e) {
+  if (!e.target.closest || !e.target.closest('.search-wrap')) hideAllSuggests();
+});
+
+/* Exposed for testing and for dropping into other shells. */
+window.WikiOffline = { openFile: openFile, version: '1.0' };
+
+refreshArchiveUI();
+route();
+    </script>
+  </body>
+</html>
